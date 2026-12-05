@@ -64,7 +64,11 @@ What is trusted:
 - Time and memory stay in proportion to the size of the document, in `decode()` and in `normalize()`, with or without
   `ext-gmp` and `ext-bcmath`. The bounds the documentation states ("The cost of a hostile document")
   hold: `DecimalFractionTag::MAX_ABSOLUTE_EXPONENT` and `BigFloatTag::MAX_ABSOLUTE_EXPONENT` (1024),
-  `UnsignedBigIntegerTag::MAX_BYTE_LENGTH` and `NegativeBigIntegerTag::MAX_BYTE_LENGTH` (256).
+  `UnsignedBigIntegerTag::MAX_BYTE_LENGTH` and `NegativeBigIntegerTag::MAX_BYTE_LENGTH` (256),
+  `AbstractMultiDimensionalArrayTag::MAX_DIMENSIONS` (64) and `AbstractMultiDimensionalArrayTag::MAX_ARRAYS_PER_VALUE`
+  (2). Folding the values of a multi-dimensional array (tags 40 and 1040) builds at most two arrays per value plus one
+  per dimension, and these values are a flat array (a list, a typed array or a homogeneous array), never another
+  multi-dimensional array.
 - `decode()` reads exactly one data item and nothing after it. webauthn-lib reads the credential public key and then
   the extensions from the same stream, and checks itself that nothing follows.
 - A decoded object writes back exactly the bytes it was decoded from. webauthn-lib keeps the re-encoded bytes of the
@@ -117,9 +121,9 @@ not install PHPUnit in `vendor/`:
   production server reports it.
 - Tests live in `tests/` and its subdirectories, and extend `CBORTestCase`, whose `getDecoder()` returns a default
   decoder.
-  `HostileDocumentTest`, `ExceptionContractTest`, `MapKeyConfusionTest`, `MaxDepthTest`, `UnboundedExponentTest` and
-  `RobustnessTest` hold the regression tests of past reports and show how a reproducer is written. `VectorTest`
-  replays the documents of `tests/vectors.json`.
+  `HostileDocumentTest`, `ExceptionContractTest`, `MapKeyConfusionTest`, `MaxDepthTest`, `UnboundedExponentTest`,
+  `MultiDimensionalArrayShapeTest` and `RobustnessTest` hold the regression tests of past reports and show how a
+  reproducer is written. `VectorTest` replays the documents of `tests/vectors.json`.
 
 ## How we rate severity
 
@@ -144,6 +148,9 @@ For calibration, the published advisories were rated as follows:
   uncatchable fatal error: high.
 - GHSA-jfrf-557c-963v, quadratic map normalization, memory exhaustion through tag 4 and 5 map keys, quadratic big
   number conversion without `ext-gmp`, and two exceptions outside the error contract: high.
+- GHSA-38w6-mw8w-m6fx, multi-dimensional arrays (tags 40 and 1040) whose dimensions or nested values made
+  `normalize()` build a number of arrays quadratic in the size of the document, a 2 KB document exhausting 128 MB,
+  also through map keys during `decode()`: high.
 - GHSA-388j-mw2g-rx5f, map keys stored as bare PHP array offsets: a `TypeError` on list and map keys, and silent
   collisions between keys of different types: medium.
 - GHSA-pjwm-422x-vvh5, exceptions outside the error contract on 8 byte headers and on empty big numbers, with an
